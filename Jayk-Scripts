@@ -1,0 +1,75 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Jayk Scripts | Pro Auto Farm",
+   LoadingTitle = "Jayk Scripts Loading...",
+   LoadingSubtitle = "by Jayk",
+   ConfigurationSaving = {Enabled = true, FolderName = "JaykScripts"}
+})
+
+local FarmTab = Window:CreateTab("Auto Farm", nil)
+
+-- متغيرات للتحكم
+local isFarming = false
+local chestLabel = FarmTab:CreateLabel("Chests in Server: 0")
+
+-- وظيفة لتحديث العداد
+local function updateChestCount()
+    local count = 0
+    local targetChests = {"DiamondChest", "GoldChest", "SilverChest", "FragmentChest"}
+    for _, object in pairs(game:GetService("Workspace"):GetDescendants()) do
+        if object:IsA("Model") and table.find(targetChests, object.Name) then
+            count = count + 1
+        end
+    end
+    chestLabel:Set("Chests in Server: " .. count)
+    return count
+end
+
+-- التوجل (ON/OFF)
+FarmTab:CreateToggle({
+   Name = "Auto Farm All Chests",
+   CurrentValue = false,
+   Callback = function(Value)
+      isFarming = Value
+      if isFarming then
+         spawn(function()
+            while isFarming do
+               local targetChests = {"DiamondChest", "GoldChest", "SilverChest", "FragmentChest"}
+               local player = game.Players.LocalPlayer
+               local foundAny = false
+               
+               for _, object in pairs(game:GetService("Workspace"):GetDescendants()) do
+                  if not isFarming then break end
+                  
+                  if object:IsA("Model") and table.find(targetChests, object.Name) then
+                     foundAny = true
+                     -- التيليبورت
+                     if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                        player.Character.HumanoidRootPart.CFrame = object:GetPivot()
+                        task.wait(0.6) -- وقت التيليبورت
+                        
+                        -- الفتح
+                        local remote = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes") and game:GetService("ReplicatedStorage").Remotes:FindFirstChild("Chest")
+                        if remote then
+                           remote:FireServer(object, true)
+                        end
+                        task.wait(0.3)
+                     end
+                  end
+               end
+               updateChestCount()
+               if not foundAny then task.wait(2) end -- انتظار إذا خلصت الصناديق
+            end
+         end)
+      end
+   end,
+})
+
+-- تحديث دوري للعداد حتى لو الـ Toggle طافي
+spawn(function()
+    while true do
+        updateChestCount()
+        task.wait(3)
+    end
+end)
